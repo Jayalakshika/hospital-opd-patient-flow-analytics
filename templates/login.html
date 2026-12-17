@@ -1,0 +1,122 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Login | Hospital OPD Analytics</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+
+    <style>
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #EDF2F2;
+            font-family: Arial, sans-serif;
+        }
+
+        .login-card {
+            width: 350px;
+            max-width: calc(100% - 48px);
+            background: white;
+            padding: 35px;
+            border-radius: 16px;
+            box-shadow: 0 10px 35px rgba(18,59,64,0.12);
+        }
+
+        .login-card h2 {
+            color: #123B40;
+            text-align: center;
+            margin-bottom: 8px;
+        }
+
+        .login-card p {
+            text-align: center;
+            color: #718080;
+            margin-bottom: 28px;
+        }
+
+        .login-card label {
+            display: block;
+            margin: 15px 0 7px;
+            color: #123B40;
+            font-weight: bold;
+        }
+
+        .login-card input {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 12px;
+            border: 1px solid #ccd8d8;
+            border-radius: 7px;
+            outline: none;
+        }
+
+        .login-card input:focus {
+            border-color: #167D7F;
+        }
+
+        .login-card button {
+            width: 100%;
+            margin-top: 24px;
+            padding: 13px;
+            background: #167D7F;
+            color: white;
+            border: none;
+            border-radius: 7px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        .login-card button:hover {
+            background: #123B40;
+        }
+
+        .error {
+            color: #c0392b;
+            text-align: center;
+            margin-top: 15px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="login-card">
+
+        <h2>Hospital OPD</h2>
+        <p>Admin Analytics Portal</p>
+
+        <form method="POST" action="{{ url_for('login') }}">
+
+            <label>Username</label>
+            <input type="text"
+                   name="username"
+                   placeholder="Enter admin username"
+                   required>
+
+            <label>Password</label>
+            <input type="password"
+                   name="password"
+                   placeholder="Enter admin password"
+                   required>
+
+            <button type="submit">Login</button>
+
+        </form>
+
+        {% with messages = get_flashed_messages() %}
+            {% for message in messages %}
+                <div class="error">{{ message }}</div>
+            {% endfor %}
+        {% endwith %}
+
+    </div>
+
+</body>
+</html>

@@ -1,0 +1,355 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Departments | OPD Analytics</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+
+    <div class="sidebar">
+        <h2>🏥 OPD Analytics</h2>
+
+        <nav>
+            <a href="/">Dashboard</a>
+            <a href="/patient-flow">Patient Flow</a>
+            <a href="/departments" class="active">Departments</a>
+            <a href="/doctor-workload">Doctor Workload</a>
+            <a href="/reports">Reports</a>
+        </nav>
+
+        <p class="sidebar-footer">Hospital Management System</p>
+    </div>
+
+    <main class="main-content">
+
+        <header>
+            <div>
+                <h1>Department Analysis</h1>
+                <p>Department-wise Patient Visits & Performance</p>
+            </div>
+
+            <div class="date-label">Department Analytics</div>
+        </header>
+
+        <section class="welcome">
+            <h2>Department Performance 🏥</h2>
+            <p>Analyze patient distribution and waiting time across departments.</p>
+        </section>
+
+        <!-- Department Statistics -->
+        <section class="stats-grid">
+
+            <div class="stat-card">
+                <p>Total Departments</p>
+                <h2 id="totalDepartments">{{ total_departments }}</h2>
+            </div>
+
+            <div class="stat-card">
+                <p>Top Department</p>
+                <h2 id="topDepartment">{{ top_department }}</h2>
+            </div>
+
+            <div class="stat-card">
+                <p>Highest Patient Visits</p>
+                <h2 id="highestVisits">{{ highest_visits }}</h2>
+            </div>
+
+            <div class="stat-card">
+                <p>Highest Waiting Department</p>
+                <h2 id="highestWaitingDepartment">{{ highest_waiting_department }}</h2>
+            </div>
+
+        </section>
+
+        <!-- Date Filter -->
+        <section class="content-card">
+
+            <h2>Filter Department Analytics by Date</h2>
+
+            <div style="display:flex; gap:15px; flex-wrap:wrap; align-items:end;">
+
+                <div>
+                    <label for="startDate">Start Date</label><br>
+                    <input type="date" id="startDate">
+                </div>
+
+                <div>
+                    <label for="endDate">End Date</label><br>
+                    <input type="date" id="endDate">
+                </div>
+
+                <button id="applyFilter">Apply Filter</button>
+                <button id="resetFilter" type="button">Reset</button>
+
+            </div>
+
+            <p id="filterMessage" style="margin-top:12px;"></p>
+
+        </section>
+
+        <!-- Interactive Charts -->
+        <div class="charts-grid">
+
+            <section class="content-card">
+                <h2>Department-wise Patient Visits</h2>
+                <canvas id="departmentVisitsChart"></canvas>
+            </section>
+
+            <section class="content-card">
+                <h2>Department-wise Average Waiting Time</h2>
+                <canvas id="departmentWaitingChart"></canvas>
+            </section>
+
+        </div>
+
+        <!-- Department Insights -->
+        <section class="content-card">
+
+            <h2>Department Insights</h2>
+
+            <p>
+                Department-wise performance analysis based on completed
+                OPD visits helps identify patient distribution and
+                department utilization.
+            </p>
+
+            <p class="note">
+                Data source: Hospital OPD MySQL database.
+                Statistics and interactive charts update according
+                to the selected date range.
+            </p>
+
+        </section>
+
+    </main>
+
+    <script>
+
+        let visitsChart = null;
+        let waitingChart = null;
+
+        const startDate = document.getElementById('startDate');
+        const endDate = document.getElementById('endDate');
+        const filterMessage = document.getElementById('filterMessage');
+
+        // Create API URL
+        function getApiUrl(endpoint) {
+
+            const params = new URLSearchParams();
+
+            if (startDate.value) {
+                params.append('start_date', startDate.value);
+            }
+
+            if (endDate.value) {
+                params.append('end_date', endDate.value);
+            }
+
+            const query = params.toString();
+
+            return query ? `${endpoint}?${query}` : endpoint;
+        }
+
+        // Update Department Statistics
+        async function updateDepartmentStatistics() {
+
+            const response = await fetch(
+                getApiUrl('/api/departments-summary')
+            );
+
+            if (!response.ok) {
+                throw new Error('Department statistics API failed');
+            }
+
+            const data = await response.json();
+
+            document.getElementById('totalDepartments').textContent =
+                data.total_departments;
+
+            document.getElementById('topDepartment').textContent =
+                data.top_department;
+
+            document.getElementById('highestVisits').textContent =
+                data.highest_visits;
+
+            document.getElementById('highestWaitingDepartment').textContent =
+                data.highest_waiting_department;
+        }
+
+        // Department Visits Chart
+        async function updateVisitsChart() {
+
+            const response = await fetch(
+                getApiUrl('/api/department-visits')
+            );
+
+            if (!response.ok) {
+                throw new Error('Department visits API failed');
+            }
+
+            const data = await response.json();
+
+            if (visitsChart) {
+                visitsChart.destroy();
+            }
+
+            visitsChart = new Chart(
+                document.getElementById('departmentVisitsChart'),
+                {
+                    type: 'bar',
+
+                    data: {
+                        labels: data.labels,
+
+                        datasets: [{
+                            label: 'Patient Visits',
+                            data: data.values,
+                            backgroundColor: '#3b82f6',
+                            borderRadius: 6
+                        }]
+                    },
+
+                    options: {
+                        responsive: true,
+
+                        plugins: {
+                            legend: {
+                                display: false
+                            }
+                        },
+
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                title: {
+                                    display: true,
+                                    text: 'Number of Visits'
+                                }
+                            }
+                        }
+                    }
+                }
+            );
+        }
+
+        // Department Waiting Time Chart
+        async function updateWaitingChart() {
+
+            const response = await fetch(
+                getApiUrl('/api/department-waiting-time')
+            );
+
+            if (!response.ok) {
+                throw new Error('Department waiting API failed');
+            }
+
+            const data = await response.json();
+
+            if (waitingChart) {
+                waitingChart.destroy();
+            }
+
+            waitingChart = new Chart(
+                document.getElementById('departmentWaitingChart'),
+                {
+                    type: 'bar',
+
+                    data: {
+                        labels: data.labels,
+
+                        datasets: [{
+                            label: 'Average Waiting Time (Minutes)',
+                            data: data.values,
+                            backgroundColor: '#16a34a',
+                            borderRadius: 6
+                        }]
+                    },
+
+                    options: {
+                        responsive: true,
+
+                        plugins: {
+                            legend: {
+                                display: true
+                            }
+                        },
+
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                title: {
+                                    display: true,
+                                    text: 'Minutes'
+                                }
+                            }
+                        }
+                    }
+                }
+            );
+        }
+
+        // Load All Department Analytics
+        async function loadDepartmentAnalytics() {
+
+            filterMessage.textContent = 'Loading department analytics...';
+
+            try {
+
+                await Promise.all([
+                    updateDepartmentStatistics(),
+                    updateVisitsChart(),
+                    updateWaitingChart()
+                ]);
+
+                filterMessage.textContent =
+                    'Department analytics updated successfully.';
+
+            } catch (error) {
+
+                console.error('Department Analytics Error:', error);
+
+                filterMessage.textContent =
+                    'Unable to load data. Please check the server.';
+
+            }
+        }
+
+        // Apply Date Filter
+        document.getElementById('applyFilter')
+            .addEventListener('click', function() {
+
+                if (startDate.value && endDate.value &&
+                    startDate.value > endDate.value) {
+
+                    filterMessage.textContent =
+                        'End date must be after the start date.';
+
+                    return;
+                }
+
+                loadDepartmentAnalytics();
+            });
+
+        // Reset Date Filter
+        document.getElementById('resetFilter')
+            .addEventListener('click', function() {
+
+                startDate.value = '';
+                endDate.value = '';
+
+                loadDepartmentAnalytics();
+            });
+
+        // Initial Load
+        loadDepartmentAnalytics();
+
+    </script>
+
+</body>
+</html>

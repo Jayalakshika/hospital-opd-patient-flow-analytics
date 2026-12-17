@@ -1,0 +1,343 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Patient Flow | OPD Analytics</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+
+    <div class="sidebar">
+        <h2>🏥 OPD Analytics</h2>
+        <nav>
+            <a href="/">Dashboard</a>
+            <a href="/patient-flow" class="active">Patient Flow</a>
+            <a href="/departments">Departments</a>
+            <a href="/doctor-workload">Doctor Workload</a>
+            <a href="/reports">Reports</a>
+        </nav>
+        <p class="sidebar-footer">Hospital Management System</p>
+    </div>
+
+    <main class="main-content">
+
+        <header>
+            <div>
+                <h1>Patient Flow Analysis</h1>
+                <p>Monitor patient arrivals and movement across OPD.</p>
+            </div>
+            <div class="date-label">Patient Analytics</div>
+        </header>
+
+        <section class="welcome">
+            <h2>Patient Flow Overview 👥</h2>
+            <p>Understand patient arrival patterns and hospital waiting time.</p>
+        </section>
+
+        <!-- Statistics Cards -->
+        <section class="stats-grid">
+
+            <div class="stat-card">
+                <p>Total Completed Visits</p>
+                <h2 id="totalVisits">{{ total_visits }}</h2>
+            </div>
+
+            <div class="stat-card">
+                <p>Peak Arrival Hour</p>
+                <h2 id="peakArrival">{{ peak_arrival }}</h2>
+            </div>
+
+            <div class="stat-card">
+                <p>Average Waiting Time</p>
+                <h2 id="averageWaiting">{{ average_waiting }} min</h2>
+            </div>
+
+            <div class="stat-card">
+                <p>Average Consultation</p>
+                <h2 id="averageConsultation">{{ average_consultation }} min</h2>
+            </div>
+
+        </section>
+
+        <!-- Date Filter -->
+        <section class="content-card">
+            <h2>Filter Patient Flow by Date</h2>
+
+            <div style="display:flex; gap:15px; flex-wrap:wrap; align-items:end;">
+
+                <div>
+                    <label for="startDate">Start Date</label><br>
+                    <input type="date" id="startDate">
+                </div>
+
+                <div>
+                    <label for="endDate">End Date</label><br>
+                    <input type="date" id="endDate">
+                </div>
+
+                <button id="applyFilter">Apply Filter</button>
+                <button id="resetFilter" type="button">Reset</button>
+
+            </div>
+
+            <p id="filterMessage" style="margin-top:12px;"></p>
+        </section>
+
+        <!-- Interactive Charts -->
+        <div class="charts-grid">
+
+            <section class="content-card">
+                <h2>Peak OPD Hours Analysis</h2>
+                <canvas id="peakHoursChart"></canvas>
+            </section>
+
+            <section class="content-card">
+                <h2>Department-wise Waiting Time</h2>
+                <canvas id="waitingTimeChart"></canvas>
+            </section>
+
+        </div>
+
+        <!-- Insights -->
+        <section class="content-card">
+            <h2>Patient Flow Insights</h2>
+
+            <p>
+                Patient arrival trends and waiting time analysis help
+                understand OPD patient movement and service efficiency.
+            </p>
+
+            <p class="note">
+                Data source: Hospital OPD MySQL database.
+                Statistics and interactive charts update according
+                to the selected date range.
+            </p>
+        </section>
+
+    </main>
+
+    <script>
+
+        let peakHoursChart = null;
+        let waitingTimeChart = null;
+
+        const startDate = document.getElementById('startDate');
+        const endDate = document.getElementById('endDate');
+        const filterMessage = document.getElementById('filterMessage');
+
+        // Create API URL
+        function getApiUrl(endpoint) {
+
+            const params = new URLSearchParams();
+
+            if (startDate.value) {
+                params.append('start_date', startDate.value);
+            }
+
+            if (endDate.value) {
+                params.append('end_date', endDate.value);
+            }
+
+            const query = params.toString();
+
+            return query ? `${endpoint}?${query}` : endpoint;
+        }
+
+        // Update Statistics Cards
+        async function updateStatistics() {
+
+            const response = await fetch(
+                getApiUrl('/api/patient-flow-summary')
+            );
+
+            if (!response.ok) {
+                throw new Error('Statistics API failed');
+            }
+
+            const data = await response.json();
+
+            document.getElementById('totalVisits').textContent =
+                data.total_visits;
+
+            document.getElementById('peakArrival').textContent =
+                data.peak_arrival;
+
+            document.getElementById('averageWaiting').textContent =
+                data.average_waiting + ' min';
+
+            document.getElementById('averageConsultation').textContent =
+                data.average_consultation + ' min';
+        }
+
+        // Peak OPD Hours Chart
+        async function updatePeakHoursChart() {
+
+            const response = await fetch(
+                getApiUrl('/api/peak-opd-hours')
+            );
+
+            if (!response.ok) {
+                throw new Error('Peak hours API failed');
+            }
+
+            const data = await response.json();
+
+            if (peakHoursChart) {
+                peakHoursChart.destroy();
+            }
+
+            peakHoursChart = new Chart(
+                document.getElementById('peakHoursChart'),
+                {
+                    type: 'bar',
+
+                    data: {
+                        labels: data.labels,
+
+                        datasets: [{
+                            label: 'Patient Arrivals',
+                            data: data.values,
+                            backgroundColor: '#3b82f6',
+                            borderRadius: 6
+                        }]
+                    },
+
+                    options: {
+                        responsive: true,
+
+                        plugins: {
+                            legend: {
+                                display: false
+                            }
+                        },
+
+                        scales: {
+                            y: {
+                                beginAtZero: true
+                            }
+                        }
+                    }
+                }
+            );
+        }
+
+        // Department Waiting Time Chart
+        async function updateWaitingTimeChart() {
+
+            const response = await fetch(
+                getApiUrl('/api/department-waiting-time')
+            );
+
+            if (!response.ok) {
+                throw new Error('Waiting time API failed');
+            }
+
+            const data = await response.json();
+
+            if (waitingTimeChart) {
+                waitingTimeChart.destroy();
+            }
+
+            waitingTimeChart = new Chart(
+                document.getElementById('waitingTimeChart'),
+                {
+                    type: 'bar',
+
+                    data: {
+                        labels: data.labels,
+
+                        datasets: [{
+                            label: 'Average Waiting Time (Minutes)',
+                            data: data.values,
+                            backgroundColor: '#16a34a',
+                            borderRadius: 6
+                        }]
+                    },
+
+                    options: {
+                        responsive: true,
+
+                        plugins: {
+                            legend: {
+                                display: true
+                            }
+                        },
+
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                title: {
+                                    display: true,
+                                    text: 'Minutes'
+                                }
+                            }
+                        }
+                    }
+                }
+            );
+        }
+
+        // Load all Patient Flow Data
+        async function loadPatientFlow() {
+
+            filterMessage.textContent = 'Loading patient flow data...';
+
+            try {
+
+                await Promise.all([
+                    updateStatistics(),
+                    updatePeakHoursChart(),
+                    updateWaitingTimeChart()
+                ]);
+
+                filterMessage.textContent =
+                    'Patient flow data updated successfully.';
+
+            } catch (error) {
+
+                console.error('Patient Flow Error:', error);
+
+                filterMessage.textContent =
+                    'Unable to load data. Please check the server.';
+
+            }
+        }
+
+        // Apply Filter
+        document.getElementById('applyFilter')
+            .addEventListener('click', function() {
+
+                if (startDate.value && endDate.value &&
+                    startDate.value > endDate.value) {
+
+                    filterMessage.textContent =
+                        'End date must be after the start date.';
+
+                    return;
+                }
+
+                loadPatientFlow();
+            });
+
+        // Reset Filter
+        document.getElementById('resetFilter')
+            .addEventListener('click', function() {
+
+                startDate.value = '';
+                endDate.value = '';
+
+                loadPatientFlow();
+            });
+
+        // Initial Load
+        loadPatientFlow();
+
+    </script>
+
+</body>
+</html>

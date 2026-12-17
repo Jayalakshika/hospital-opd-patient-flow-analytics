@@ -1,0 +1,344 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hospital OPD Analytics</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+
+    <div class="sidebar">
+        <h2>🏥 OPD Analytics</h2>
+
+        <nav>
+            <a href="/" class="active">Dashboard</a>
+            <a href="/patient-flow">Patient Flow</a>
+            <a href="/departments">Departments</a>
+            <a href="/doctor-workload">Doctor Workload</a>
+            <a href="/reports">Reports</a>
+        </nav>
+
+        <!-- Logout Section -->
+        <div class="sidebar-logout">
+            <form action="{{ url_for('logout') }}" method="POST">
+                <button type="submit" class="logout-btn">
+                    🚪 Logout
+                </button>
+            </form>
+        </div>
+
+        <p class="sidebar-footer">Hospital Management System</p>
+    </div>
+
+    <main class="main-content">
+
+        <header>
+            <div>
+                <h1>Hospital OPD Dashboard</h1>
+                <p>Patient Flow & Resource Utilization Analysis</p>
+            </div>
+            <div class="date-label">Analytics Overview</div>
+        </header>
+
+        <section class="welcome">
+            <h2>Welcome to OPD Analytics 👋</h2>
+            <p>Monitor patient visits, waiting time and hospital performance.</p>
+        </section>
+
+        <!-- Date Filter -->
+        <section class="content-card">
+            <h2>Filter Dashboard by Date</h2>
+
+            <div style="display:flex; gap:15px; flex-wrap:wrap; align-items:end;">
+
+                <div>
+                    <label for="startDate">Start Date</label><br>
+                    <input type="date" id="startDate">
+                </div>
+
+                <div>
+                    <label for="endDate">End Date</label><br>
+                    <input type="date" id="endDate">
+                </div>
+
+                <button id="applyFilter">Apply Filter</button>
+                <button id="resetFilter" type="button">Reset</button>
+
+            </div>
+
+            <p id="filterMessage" style="margin-top:12px;"></p>
+        </section>
+
+        <!-- Statistics Cards -->
+        <section class="stats-grid">
+
+            <div class="stat-card">
+                <p>Total Completed Visits</p>
+                <h2 id="totalVisits">{{ total_visits }}</h2>
+            </div>
+
+            <div class="stat-card">
+                <p>Top Department</p>
+                <h2 id="topDepartment">{{ top_department }}</h2>
+            </div>
+
+            <div class="stat-card">
+                <p>Highest Avg. Waiting</p>
+                <h2 id="highestWaiting">{{ highest_waiting }} min</h2>
+                <small id="waitingDepartment">{{ waiting_department }}</small>
+            </div>
+
+            <div class="stat-card">
+                <p>Peak Arrival Hour</p>
+                <h2 id="peakArrival">{{ peak_arrival }}</h2>
+            </div>
+
+        </section>
+
+        <!-- Interactive Charts -->
+        <div class="charts-grid">
+
+            <section class="content-card">
+                <h2>Department-wise Patient Visits</h2>
+                <canvas id="departmentChart"></canvas>
+            </section>
+
+            <section class="content-card">
+                <h2>Daily Patient Flow</h2>
+                <canvas id="dailyFlowChart"></canvas>
+            </section>
+
+        </div>
+
+        <!-- Static Appointment Status Chart -->
+        <section class="content-card">
+            <h2>Appointment Status Analysis</h2>
+
+            <img
+                src="{{ url_for('static', filename='images/appointment_status.png') }}"
+                alt="Appointment Status Chart">
+        </section>
+
+        <!-- About Dashboard -->
+        <section class="content-card">
+            <h2>About This Dashboard</h2>
+
+            <p>
+                This dashboard analyzes hospital outpatient department
+                data to understand patient flow, department performance,
+                waiting time and doctor workload.
+            </p>
+
+            <p class="note">
+                Dataset: Synthetic hospital OPD data.
+            </p>
+        </section>
+
+    </main>
+
+    <script>
+
+        let departmentChart = null;
+        let dailyFlowChart = null;
+
+        const startDate = document.getElementById('startDate');
+        const endDate = document.getElementById('endDate');
+        const filterMessage = document.getElementById('filterMessage');
+
+        // Build API URL using selected dates
+        function getApiUrl(endpoint) {
+
+            const params = new URLSearchParams();
+
+            if (startDate.value) {
+                params.append('start_date', startDate.value);
+            }
+
+            if (endDate.value) {
+                params.append('end_date', endDate.value);
+            }
+
+            const query = params.toString();
+
+            return query ? `${endpoint}?${query}` : endpoint;
+        }
+
+        // Update dashboard statistics
+        async function updateSummary() {
+
+            const response = await fetch(getApiUrl('/api/dashboard-summary'));
+
+            if (!response.ok) {
+                throw new Error('Unable to load dashboard summary');
+            }
+
+            const data = await response.json();
+
+            document.getElementById('totalVisits').textContent =
+                data.total_visits;
+
+            document.getElementById('topDepartment').textContent =
+                data.top_department;
+
+            document.getElementById('highestWaiting').textContent =
+                data.highest_waiting + ' min';
+
+            document.getElementById('waitingDepartment').textContent =
+                data.waiting_department;
+
+            document.getElementById('peakArrival').textContent =
+                data.peak_arrival;
+        }
+
+        // Update Department Chart
+        async function updateDepartmentChart() {
+
+            const response = await fetch(getApiUrl('/api/department-visits'));
+
+            if (!response.ok) {
+                throw new Error('Unable to load department chart');
+            }
+
+            const data = await response.json();
+
+            if (departmentChart) {
+                departmentChart.destroy();
+            }
+
+            departmentChart = new Chart(
+                document.getElementById('departmentChart'),
+                {
+                    type: 'bar',
+                    data: {
+                        labels: data.labels,
+                        datasets: [{
+                            label: 'Patient Visits',
+                            data: data.values,
+                            backgroundColor: '#3b82f6',
+                            borderRadius: 6
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            legend: {
+                                display: false
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true
+                            }
+                        }
+                    }
+                }
+            );
+        }
+
+        // Update Daily Patient Flow Chart
+        async function updateDailyFlowChart() {
+
+            const response = await fetch(getApiUrl('/api/daily-patient-flow'));
+
+            if (!response.ok) {
+                throw new Error('Unable to load daily flow chart');
+            }
+
+            const data = await response.json();
+
+            if (dailyFlowChart) {
+                dailyFlowChart.destroy();
+            }
+
+            dailyFlowChart = new Chart(
+                document.getElementById('dailyFlowChart'),
+                {
+                    type: 'line',
+                    data: {
+                        labels: data.labels,
+                        datasets: [{
+                            label: 'Daily Patient Visits',
+                            data: data.values,
+                            borderColor: '#16a34a',
+                            backgroundColor: 'rgba(22, 163, 74, 0.15)',
+                            fill: true,
+                            tension: 0.3
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            legend: {
+                                display: true
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true
+                            }
+                        }
+                    }
+                }
+            );
+        }
+
+        // Load all dashboard data
+        async function loadDashboard() {
+
+            filterMessage.textContent = 'Loading dashboard...';
+
+            try {
+
+                await Promise.all([
+                    updateSummary(),
+                    updateDepartmentChart(),
+                    updateDailyFlowChart()
+                ]);
+
+                filterMessage.textContent = 'Dashboard updated successfully.';
+
+            } catch (error) {
+
+                console.error('Dashboard Error:', error);
+                filterMessage.textContent =
+                    'Unable to update dashboard. Please check the server.';
+
+            }
+        }
+
+        // Apply Date Filter
+        document.getElementById('applyFilter').addEventListener('click', function() {
+
+            if (startDate.value && endDate.value &&
+                startDate.value > endDate.value) {
+
+                filterMessage.textContent =
+                    'End date must be after the start date.';
+
+                return;
+            }
+
+            loadDashboard();
+        });
+
+        // Reset Date Filter
+        document.getElementById('resetFilter').addEventListener('click', function() {
+
+            startDate.value = '';
+            endDate.value = '';
+
+            loadDashboard();
+        });
+
+        // Initial Dashboard Load
+        loadDashboard();
+
+    </script>
+
+</body>
+</html>

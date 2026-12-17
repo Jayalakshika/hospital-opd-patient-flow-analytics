@@ -1,0 +1,358 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Doctor Workload | OPD Analytics</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+
+    <div class="sidebar">
+        <h2>🏥 OPD Analytics</h2>
+
+        <nav>
+            <a href="/">Dashboard</a>
+            <a href="/patient-flow">Patient Flow</a>
+            <a href="/departments">Departments</a>
+            <a href="/doctor-workload" class="active">Doctor Workload</a>
+            <a href="/reports">Reports</a>
+        </nav>
+
+        <p class="sidebar-footer">Hospital Management System</p>
+    </div>
+
+    <main class="main-content">
+
+        <header>
+            <div>
+                <h1>Doctor Workload Analysis</h1>
+                <p>Doctor-wise patient distribution and performance</p>
+            </div>
+
+            <div class="date-label">Workload Overview</div>
+        </header>
+
+        <section class="welcome">
+            <h2>Doctor Performance 👨‍⚕️</h2>
+            <p>Analyze patient visits, waiting time and consultation duration.</p>
+        </section>
+
+        <!-- Doctor Statistics -->
+        <section class="stats-grid">
+
+            <div class="stat-card">
+                <p>Total Doctors</p>
+                <h2 id="totalDoctors">--</h2>
+            </div>
+
+            <div class="stat-card">
+                <p>Total Patients</p>
+                <h2 id="totalPatients">--</h2>
+            </div>
+
+            <div class="stat-card">
+                <p>Top Doctor</p>
+                <h2 id="topDoctor">--</h2>
+            </div>
+
+            <div class="stat-card">
+                <p>Average Waiting Time</p>
+                <h2 id="averageWaiting">--</h2>
+            </div>
+
+        </section>
+
+        <!-- Date Filter -->
+        <section class="content-card">
+
+            <h2>Filter Doctor Workload by Date</h2>
+
+            <div style="display:flex; gap:15px; flex-wrap:wrap; align-items:end;">
+
+                <div>
+                    <label for="startDate">Start Date</label><br>
+                    <input type="date" id="startDate">
+                </div>
+
+                <div>
+                    <label for="endDate">End Date</label><br>
+                    <input type="date" id="endDate">
+                </div>
+
+                <button id="applyFilter">Apply Filter</button>
+                <button id="resetFilter" type="button">Reset</button>
+
+            </div>
+
+            <p id="filterMessage" style="margin-top:12px;"></p>
+
+        </section>
+
+        <!-- Doctor Chart -->
+        <section class="content-card">
+            <h2>Doctor-wise Patient Workload</h2>
+            <canvas id="doctorWorkloadChart"></canvas>
+        </section>
+
+        <!-- Doctor Performance Table -->
+        <section class="content-card">
+
+            <h2>Doctor Performance Details</h2>
+
+            <div style="overflow-x:auto;">
+
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Doctor Name</th>
+                            <th>Total Patients</th>
+                            <th>Avg. Waiting (Min)</th>
+                            <th>Avg. Consultation (Min)</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="doctorTableBody">
+                        <tr>
+                            <td colspan="4">Loading doctor data...</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+            </div>
+
+            <p class="note">
+                Doctor performance details update according to the selected date range.
+            </p>
+
+        </section>
+
+        <!-- Insights -->
+        <section class="content-card">
+
+            <h2>Doctor Workload Insights</h2>
+
+            <p>
+                Doctor-wise workload analysis helps understand patient
+                distribution, consultation patterns and resource utilization.
+            </p>
+
+            <p class="note">
+                Dataset: Synthetic hospital OPD data.
+            </p>
+
+        </section>
+
+    </main>
+
+    <script>
+
+        let doctorChart = null;
+
+        const startDate = document.getElementById('startDate');
+        const endDate = document.getElementById('endDate');
+        const filterMessage = document.getElementById('filterMessage');
+
+        // Create API URL
+        function getApiUrl(endpoint) {
+
+            const params = new URLSearchParams();
+
+            if (startDate.value) {
+                params.append('start_date', startDate.value);
+            }
+
+            if (endDate.value) {
+                params.append('end_date', endDate.value);
+            }
+
+            const query = params.toString();
+
+            return query ? `${endpoint}?${query}` : endpoint;
+        }
+
+        // Update Doctor Statistics and Table
+        async function updateDoctorSummary() {
+
+            const response = await fetch(
+                getApiUrl('/api/doctor-workload-summary')
+            );
+
+            if (!response.ok) {
+                throw new Error('Doctor summary API failed');
+            }
+
+            const data = await response.json();
+
+            document.getElementById('totalDoctors').textContent =
+                data.total_doctors;
+
+            document.getElementById('totalPatients').textContent =
+                data.total_patients;
+
+            document.getElementById('topDoctor').textContent =
+                data.top_doctor;
+
+            document.getElementById('averageWaiting').textContent =
+                data.average_waiting + ' min';
+
+            // Update Doctor Table
+            const tableBody = document.getElementById('doctorTableBody');
+
+            tableBody.innerHTML = '';
+
+            if (data.doctors.length === 0) {
+
+                tableBody.innerHTML = `
+                    <tr>
+                        <td colspan="4">No doctor records found for this date range.</td>
+                    </tr>
+                `;
+
+                return;
+            }
+
+            data.doctors.forEach(doctor => {
+
+                const row = document.createElement('tr');
+
+                const values = [
+                    doctor.name,
+                    doctor.total_patients,
+                    doctor.average_waiting,
+                    doctor.average_consultation
+                ];
+
+                values.forEach(value => {
+
+                    const cell = document.createElement('td');
+
+                    cell.textContent = value;
+
+                    row.appendChild(cell);
+
+                });
+
+                tableBody.appendChild(row);
+
+            });
+        }
+
+        // Update Doctor Workload Chart
+        async function updateDoctorChart() {
+
+            const response = await fetch(
+                getApiUrl('/api/doctor-workload')
+            );
+
+            if (!response.ok) {
+                throw new Error('Doctor workload API failed');
+            }
+
+            const data = await response.json();
+
+            if (doctorChart) {
+                doctorChart.destroy();
+            }
+
+            doctorChart = new Chart(
+                document.getElementById('doctorWorkloadChart'),
+                {
+                    type: 'bar',
+
+                    data: {
+                        labels: data.labels,
+
+                        datasets: [{
+                            label: 'Total Patients',
+                            data: data.values,
+                            backgroundColor: '#3b82f6',
+                            borderRadius: 6
+                        }]
+                    },
+
+                    options: {
+                        responsive: true,
+
+                        plugins: {
+                            legend: {
+                                display: true
+                            }
+                        },
+
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                title: {
+                                    display: true,
+                                    text: 'Number of Patients'
+                                }
+                            }
+                        }
+                    }
+                }
+            );
+        }
+
+        // Load All Doctor Analytics
+        async function loadDoctorAnalytics() {
+
+            filterMessage.textContent = 'Loading doctor workload...';
+
+            try {
+
+                await Promise.all([
+                    updateDoctorSummary(),
+                    updateDoctorChart()
+                ]);
+
+                filterMessage.textContent =
+                    'Doctor workload data updated successfully.';
+
+            } catch (error) {
+
+                console.error('Doctor Workload Error:', error);
+
+                filterMessage.textContent =
+                    'Unable to load data. Please check the server.';
+
+            }
+        }
+
+        // Apply Date Filter
+        document.getElementById('applyFilter')
+            .addEventListener('click', function() {
+
+                if (startDate.value && endDate.value &&
+                    startDate.value > endDate.value) {
+
+                    filterMessage.textContent =
+                        'End date must be after the start date.';
+
+                    return;
+                }
+
+                loadDoctorAnalytics();
+            });
+
+        // Reset Date Filter
+        document.getElementById('resetFilter')
+            .addEventListener('click', function() {
+
+                startDate.value = '';
+                endDate.value = '';
+
+                loadDoctorAnalytics();
+            });
+
+        // Initial Load
+        loadDoctorAnalytics();
+
+    </script>
+
+</body>
+</html>

@@ -1,0 +1,313 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analytical Reports | OPD Analytics</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <style>
+        .export-actions {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin: 20px 0;
+        }
+
+        .export-btn {
+            display: inline-block;
+            padding: 12px 22px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-weight: 600;
+            color: white;
+            background: #243b55;
+            transition: 0.2s;
+        }
+
+        .export-btn:hover {
+            background: #365675;
+            transform: translateY(-2px);
+        }
+
+        .csv-btn {
+            background: #16805d;
+        }
+
+        .csv-btn:hover {
+            background: #116b4d;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="sidebar">
+        <h2>🏥 OPD Analytics</h2>
+        <nav>
+            <a href="/">Dashboard</a>
+            <a href="/patient-flow">Patient Flow</a>
+            <a href="/departments">Departments</a>
+            <a href="/doctor-workload">Doctor Workload</a>
+            <a href="/reports" class="active">Reports</a>
+        </nav>
+        <p class="sidebar-footer">Hospital Management System</p>
+    </div>
+
+    <main class="main-content">
+
+        <header>
+            <div>
+                <h1>Analytical Reports</h1>
+                <p>Hospital OPD Performance & Data Insights</p>
+            </div>
+            <div class="date-label">Reports Overview</div>
+        </header>
+
+        <section class="welcome">
+            <h2>OPD Analytics Report Centre 📊</h2>
+            <p>
+                Explore analytical findings, operational performance
+                and data-driven insights generated from hospital
+                outpatient department records.
+            </p>
+        </section>
+
+        <section class="content-card">
+            <h2>Executive Summary</h2>
+            <p>
+                This analytical report presents an overview of
+                outpatient department operations, focusing on
+                patient flow, department utilization, waiting time
+                and doctor workload.
+            </p>
+            <p>
+                Data analysis and visualization techniques are used
+                to identify operational patterns and support
+                evidence-based hospital resource planning.
+            </p>
+        </section>
+
+        <!-- REPORT DOWNLOAD OPTIONS -->
+        <section class="content-card">
+            <h2>Download Analytical Reports</h2>
+            <p>
+                Export the hospital OPD analysis report or download
+                appointment records from the connected database.
+            </p>
+
+            <div class="export-actions">
+                <a href="{{ url_for('export_pdf') }}" class="export-btn">
+                    📄 Download PDF Report
+                </a>
+
+                <a href="{{ url_for('export_csv') }}" class="export-btn csv-btn">
+                    📊 Download CSV Data
+                </a>
+            </div>
+
+            <p class="note">
+                PDF contains analytical summaries. CSV contains
+                completed appointment records from the live database.
+            </p>
+        </section>
+
+        <section class="stats-grid">
+            <div class="stat-card">
+                <p>Analyzed Records</p>
+                <h2>4,228</h2>
+            </div>
+            <div class="stat-card">
+                <p>Departments Analyzed</p>
+                <h2>3</h2>
+            </div>
+            <div class="stat-card">
+                <p>Top Department</p>
+                <h2>General Medicine</h2>
+            </div>
+            <div class="stat-card">
+                <p>Highest Avg. Waiting</p>
+                <h2>33.24 min</h2>
+                <small>Orthopedics</small>
+            </div>
+        </section>
+
+        <section class="content-card">
+            <h2>Analytical Report Sections</h2>
+
+            <div class="report-item">
+                <div>
+                    <h3>01. Patient Flow Analysis</h3>
+                    <p>
+                        Examines daily patient arrivals, peak OPD
+                        hours, average waiting time and consultation
+                        duration to understand patient movement.
+                    </p>
+                </div>
+                <span>Operational Analysis</span>
+            </div>
+
+            <div class="report-item">
+                <div>
+                    <h3>02. Department Performance Analysis</h3>
+                    <p>
+                        Evaluates department-wise patient distribution
+                        and waiting time to identify utilization
+                        patterns and service bottlenecks.
+                    </p>
+                </div>
+                <span>Department Analysis</span>
+            </div>
+
+            <div class="report-item">
+                <div>
+                    <h3>03. Doctor Workload Analysis</h3>
+                    <p>
+                        Studies doctor-wise patient counts,
+                        consultation duration and average waiting
+                        time to understand workload distribution.
+                    </p>
+                </div>
+                <span>Resource Analysis</span>
+            </div>
+        </section>
+
+        <section class="content-card">
+            <h2>Key Analytical Findings</h2>
+            <p>
+                The following findings were identified during
+                exploratory data analysis of the original
+                synthetic dataset.
+            </p>
+
+            <div class="report-item">
+                <div>
+                    <h3>Patient Distribution</h3>
+                    <p>General Medicine recorded the highest number of patient visits.</p>
+                </div>
+            </div>
+
+            <div class="report-item">
+                <div>
+                    <h3>Waiting Time Observation</h3>
+                    <p>Orthopedics recorded the highest average waiting time of 33.24 minutes.</p>
+                </div>
+            </div>
+
+            <div class="report-item">
+                <div>
+                    <h3>Patient Arrival Pattern</h3>
+                    <p>The observed peak patient arrival hour was 15:00.</p>
+                </div>
+            </div>
+
+            <div class="report-item">
+                <div>
+                    <h3>Doctor Workload</h3>
+                    <p>Dr. Karthik recorded the highest patient count in the original analysis.</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="content-card">
+            <h2>Correlation Analysis</h2>
+            <p>
+                Correlation analysis helps examine relationships
+                between numerical variables in the OPD dataset.
+                The heatmap below visualizes the relationships
+                identified during exploratory data analysis.
+            </p>
+
+            <img
+                src="{{ url_for('static', filename='images/correlation_heatmap.png') }}"
+                alt="OPD Correlation Heatmap"
+                style="width:100%; max-width:750px; display:block; margin:20px auto;"
+            >
+
+            <p class="note">
+                Correlation indicates statistical association
+                and does not establish causation.
+            </p>
+        </section>
+
+        <section class="content-card">
+            <h2>Analysis Methodology</h2>
+
+            <div class="report-item">
+                <div>
+                    <h3>01. Data Collection</h3>
+                    <p>Synthetic hospital OPD appointment records were used for the analysis.</p>
+                </div>
+            </div>
+
+            <div class="report-item">
+                <div>
+                    <h3>02. Data Preprocessing</h3>
+                    <p>Data cleaning, validation and preparation were performed before analysis.</p>
+                </div>
+            </div>
+
+            <div class="report-item">
+                <div>
+                    <h3>03. Exploratory Data Analysis</h3>
+                    <p>Statistical summaries, trends and relationships were examined.</p>
+                </div>
+            </div>
+
+            <div class="report-item">
+                <div>
+                    <h3>04. Data Visualization</h3>
+                    <p>Charts and analytical visualizations were created to communicate findings.</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="content-card">
+            <h2>Dataset Documentation</h2>
+            <table>
+                <tbody>
+                    <tr><th>Project</th><td>Hospital OPD Patient Flow & Resource Utilization Analysis</td></tr>
+                    <tr><th>Database</th><td>hospital_opd_analysis</td></tr>
+                    <tr><th>Primary Table</th><td>opd_appointments</td></tr>
+                    <tr><th>Analyzed Records</th><td>4,228 completed appointments</td></tr>
+                    <tr><th>Dataset Type</th><td>Synthetic Hospital OPD Data</td></tr>
+                    <tr><th>Analysis Tools</th><td>Python, Pandas, NumPy, MySQL, Chart.js</td></tr>
+                    <tr><th>Visualization</th><td>Matplotlib, Seaborn, Chart.js</td></tr>
+                </tbody>
+            </table>
+        </section>
+
+        <section class="content-card">
+            <h2>Scope & Limitations</h2>
+            <p>
+                The current interactive application analyzes
+                4,228 completed appointment records stored in
+                the MySQL database.
+            </p>
+            <p>
+                Cancelled and no-show appointments are not yet
+                included in the live database analysis.
+                The dataset is synthetic and does not represent
+                actual hospital patient records.
+            </p>
+            <p class="note">
+                This application is intended for academic
+                analytics and demonstration purposes.
+            </p>
+        </section>
+
+        <section class="content-card">
+            <h2>Report Conclusion</h2>
+            <p>
+                The analysis demonstrates how data analytics
+                can support understanding of patient flow,
+                department performance and healthcare resource
+                utilization. The findings can help identify
+                areas for further operational investigation.
+            </p>
+        </section>
+
+    </main>
+</body>
+</html>

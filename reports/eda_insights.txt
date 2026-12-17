@@ -1,0 +1,30 @@
+
+========================================
+HOSPITAL OPD - EDA INSIGHTS REPORT
+========================================
+
+TOTAL APPOINTMENTS: 5000
+
+COMPLETED APPOINTMENTS: 4228
+
+TOP DEPARTMENT: General Medicine
+
+TOP DOCTOR BY PATIENT COUNT: Dr. Karthik
+
+HIGHEST AVERAGE WAITING TIME:
+Orthopedics
+(33.24 minutes)
+
+BUSIEST DATE: 2026-11-08
+
+PEAK PATIENT ARRIVAL HOUR: 15:00
+
+APPOINTMENT STATUS:
+Status
+Completed    84.56
+Cancelled     9.90
+No-Show       5.54
+
+========================================
+REPORT GENERATED SUCCESSFULLY
+========================================
